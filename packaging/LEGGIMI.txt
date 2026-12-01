@@ -1,0 +1,16 @@
+LC OPTICS STUDIO
+
+1. Estrai tutto lo zip (tasto destro > Estrai tutto).
+2. Doppio clic su "Installa LC Optics Studio.bat": copia il programma e crea l'icona sul desktop.
+   Non servono Python, Anaconda o permessi di amministratore.
+   (Senza installare: apri programma\LCOpticsStudio.exe)
+3. Windows puo' mostrare un avviso perche' il programma non e' firmato:
+   Ulteriori informazioni > Esegui comunque.
+
+AGGIORNARE: chiudi LC Optics Studio e ripeti i punti 1-2.
+Richiede Windows 10/11 a 64 bit. Lingua: in alto a destra. Guida: scheda Guida o file PDF qui accanto.
+
+EN: extract the whole zip, double-click "Installa LC Optics Studio.bat". Language: top right.
+
+LC Optics Studio 1.0 - Sviluppato da / Developed by Lorenzo Fiorentini
+(c) 2026 Lorenzo Fiorentini. Tutti i diritti riservati.

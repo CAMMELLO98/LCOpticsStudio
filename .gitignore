@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+*.log
+
+# personal files (local launcher and study notes)
+Avvia LC Optics Studio.bat
+GUIDA_IT.md
