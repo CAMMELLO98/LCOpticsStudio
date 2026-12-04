@@ -83,6 +83,21 @@ def test_bipolar_droplet_dark_when_axis_along_polarizer():
     assert img[mid].mean() < 0.02            # the director in the midplane row is along x
 
 
+def test_custom_material_reference_and_json():
+    from lcoptics import materials as M
+    u = M.Material("Mine", 1.502, 1.781, 104.0, b_o=0.0071, b_e=0.0152, lam_ref_um=0.633, t_ref_c=20.0, beta=0.24)
+    n_o, n_e = u.indices(0.633, 20.0)                   # the entered values hold at the reference point
+    assert abs(n_o - 1.502) < 1e-12 and abs(n_e - 1.781) < 1e-12
+    assert u.birefringence(0.633, 60) < u.birefringence(0.633, 20) and u.birefringence(0.633, 105) == 0
+    good, bad = M.loads(M.dumps([u]))
+    assert good == [u] and bad == 0
+    text = '{"materials": [{"name": "ok", "n_o": 1.5, "n_e": 1.6, "t_ni_c": 50}, {"name": "bad", "n_o": 5, "n_e": 1.6, "t_ni_c": 50}, {"n_o": 1}]}'
+    good, bad = M.loads(text)
+    assert [m.name for m in good] == ["ok"] and bad == 2
+    assert good[0].lam_ref_um == 0.589 and good[0].beta == 0.2
+    assert M.Material("x", 1.5, 1.6, 20.0).problem() is not None        # T_ref = 25 C above T_NI
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in sorted(globals().items()):

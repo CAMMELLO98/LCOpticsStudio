@@ -12,5 +12,5 @@ Richiede Windows 10/11 a 64 bit. Lingua: in alto a destra. Guida: scheda Guida o
 
 EN: extract the whole zip, double-click "Installa LC Optics Studio.bat". Language: top right.
 
-LC Optics Studio 1.0 - Sviluppato da / Developed by Lorenzo Fiorentini
+LC Optics Studio 1.1 - Sviluppato da / Developed by Lorenzo Fiorentini
 (c) 2026 Lorenzo Fiorentini. Tutti i diritti riservati.

@@ -18,12 +18,22 @@ IT = [
 <p>Ogni modifica aggiorna subito l'immagine. Per le gocce il calcolo avviene in secondo piano, così la finestra non si blocca.</p>"""),
 ("Il cristallo liquido: materiale e temperatura", """
 <table border="1" cellspacing="0" cellpadding="5">
-<tr><td><b>Materiale</b></td><td>Valori pronti per 5CB, E7, MBBA, ZLI-1132 e una miscela a bassa birifrangenza. Se cambi un valore il materiale diventa «Personalizzato».</td></tr>
-<tr><td><b>n_o, n_e</b></td><td>Indici di rifrazione ordinario e straordinario a 589 nm e 25 °C.</td></tr>
+<tr><td><b>Materiale</b></td><td>Valori pronti per 5CB, E7, MBBA, ZLI-1132 e una miscela a bassa birifrangenza, più i materiali che aggiungi tu. Se cambi un valore il materiale diventa «Personalizzato».</td></tr>
+<tr><td><b>n_o, n_e</b></td><td>Indici di rifrazione ordinario e straordinario alla lunghezza d'onda e alla temperatura di riferimento del materiale, scritte accanto (589 nm e 25 °C per quelli pronti).</td></tr>
 <tr><td><b>T_NI</b></td><td>Temperatura di transizione nematico → isotropo (clearing point).</td></tr>
 <tr><td><b>Temperatura</b></td><td>Temperatura del campione. Avvicinandosi a T_NI la birifrangenza cala; sopra T_NI il cristallo liquido diventa isotropo e tra polarizzatori incrociati si vede nero.</td></tr></table>
 <p>Sotto il pannello compare la birifrangenza Δn a 550 nm alla temperatura scelta.</p>
-<p><b>Nota:</b> i valori dei materiali sono indicativi. Per un calcolo preciso inserisci quelli misurati o del fornitore.</p>"""),
+<p><b>Nota:</b> i valori dei materiali pronti sono indicativi. Per un calcolo preciso aggiungi un materiale con i valori misurati o del fornitore.</p>
+<p>La temperatura va da −50 a 250 °C.</p>"""),
+("I tuoi materiali", """
+<p>Con <b>Nuovo…</b> crei un materiale partendo dai valori che stai usando: dagli un nome e inserisci i dati.</p>
+<table border="1" cellspacing="0" cellpadding="5">
+<tr><td><b>n_o, n_e</b></td><td>Indici ordinario e straordinario (n_e può anche essere minore di n_o, per i materiali a birifrangenza negativa).</td></tr>
+<tr><td><b>Lunghezza d'onda e temperatura</b></td><td>Quelle a cui valgono n_o e n_e, per esempio 633 nm e 20 °C se li hai misurati con un laser He-Ne. Il programma li riporta alle altre lunghezze d'onda e temperature.</td></tr>
+<tr><td><b>T_NI</b></td><td>Temperatura di transizione nematico → isotropo. Deve essere sopra la temperatura di riferimento.</td></tr>
+<tr><td><b>Avanzate</b></td><td>Coefficienti di dispersione di Cauchy B_o e B_e e esponente di Haller β (di solito tra 0,15 e 0,25). Se non li conosci lascia i valori proposti.</td></tr></table>
+<p>Mentre scrivi, in fondo alla finestra compare il Δn a 550 nm, oppure cosa c'è da correggere.</p>
+<p>I materiali restano salvati sul PC e compaiono nell'elenco dopo quelli pronti. <b>Modifica…</b> ed <b>Elimina</b> agiscono sul materiale scelto. Dal pulsante <b>⋯</b> puoi <b>esportarli</b> in un file JSON e <b>importarli</b> su un altro PC o in LC Optics Pocket per Android, che usa lo stesso formato.</p>"""),
 ("Scheda Cella", """
 <table border="1" cellspacing="0" cellpadding="5">
 <tr><td><b>Spessore d</b></td><td>Spessore dello strato di cristallo liquido (casella o cursore).</td></tr>
@@ -92,12 +102,22 @@ EN = [
 <p>Every change updates the image immediately. Droplets are computed in the background, so the window never freezes.</p>"""),
 ("The liquid crystal: material and temperature", """
 <table border="1" cellspacing="0" cellpadding="5">
-<tr><td><b>Material</b></td><td>Presets for 5CB, E7, MBBA, ZLI-1132 and a low-birefringence mixture. Changing a value turns the material into «Custom».</td></tr>
-<tr><td><b>n_o, n_e</b></td><td>Ordinary and extraordinary refractive indices at 589 nm and 25 °C.</td></tr>
+<tr><td><b>Material</b></td><td>Presets for 5CB, E7, MBBA, ZLI-1132 and a low-birefringence mixture, plus the materials you add. Changing a value turns the material into «Custom».</td></tr>
+<tr><td><b>n_o, n_e</b></td><td>Ordinary and extraordinary refractive indices at the reference wavelength and temperature of the material, shown next to them (589 nm and 25 °C for the presets).</td></tr>
 <tr><td><b>T_NI</b></td><td>Nematic → isotropic transition temperature (clearing point).</td></tr>
 <tr><td><b>Temperature</b></td><td>Sample temperature. Close to T_NI the birefringence drops; above T_NI the liquid crystal becomes isotropic and looks dark between crossed polarizers.</td></tr></table>
 <p>Below the panel you can read the birefringence Δn at 550 nm at the chosen temperature.</p>
-<p><b>Note:</b> the material values are indicative. For precise work, enter measured or supplier values.</p>"""),
+<p><b>Note:</b> the preset values are indicative. For precise work, add a material with measured or supplier values.</p>
+<p>The temperature goes from −50 to 250 °C.</p>"""),
+("Your own materials", """
+<p><b>New…</b> creates a material starting from the values you are using: give it a name and enter the data.</p>
+<table border="1" cellspacing="0" cellpadding="5">
+<tr><td><b>n_o, n_e</b></td><td>Ordinary and extraordinary indices (n_e can be smaller than n_o, for negative-birefringence materials).</td></tr>
+<tr><td><b>Wavelength and temperature</b></td><td>The ones at which n_o and n_e hold, for example 633 nm and 20 °C if you measured them with a He-Ne laser. The program scales them to the other wavelengths and temperatures.</td></tr>
+<tr><td><b>T_NI</b></td><td>Nematic → isotropic transition temperature. It must be above the reference temperature.</td></tr>
+<tr><td><b>Advanced</b></td><td>Cauchy dispersion coefficients B_o and B_e and Haller exponent β (usually 0.15–0.25). If you don't know them, keep the proposed values.</td></tr></table>
+<p>While you type, the bottom of the window shows Δn at 550 nm, or what needs fixing.</p>
+<p>Materials are saved on the PC and listed after the presets. <b>Edit…</b> and <b>Delete</b> act on the selected material. From the <b>⋯</b> button you can <b>export</b> them to a JSON file and <b>import</b> them on another PC or in LC Optics Pocket for Android, which uses the same format.</p>"""),
 ("Cell tab", """
 <table border="1" cellspacing="0" cellpadding="5">
 <tr><td><b>Thickness d</b></td><td>Thickness of the liquid-crystal layer (box or slider).</td></tr>

@@ -101,6 +101,46 @@ Chiudi|Close
 Pronto|Ready
 Salvato: {p}|Saved: {p}
 Impossibile salvare: {e}|Could not save: {e}
+Nuovo…|New…
+Modifica…|Edit…
+Elimina|Delete
+Altre azioni|More actions
+Crea un materiale con i valori attuali|Create a material from the current values
+Modifica il materiale scelto|Edit the selected material
+Elimina il materiale scelto|Delete the selected material
+Importa materiali…|Import materials…
+Esporta materiali…|Export materials…
+Importa materiali|Import materials
+Esporta materiali|Export materials
+Nuovo materiale|New material
+Modifica materiale|Edit material
+Nome|Name
+es. Miscela del laboratorio|e.g. Lab mixture
+n_o (indice ordinario)|n_o (ordinary index)
+n_e (indice straordinario)|n_e (extraordinary index)
+Lunghezza d'onda a cui valgono n_o e n_e|Wavelength of n_o and n_e
+Temperatura a cui valgono n_o e n_e|Temperature of n_o and n_e
+Avanzate: se non le conosci, lascia questi valori|Advanced: if you don't know them, keep these values
+Dispersione di Cauchy B_o|Cauchy dispersion B_o
+Dispersione di Cauchy B_e|Cauchy dispersion B_e
+Esponente di Haller β|Haller exponent β
+Salva|Save
+Annulla|Cancel
+Δn = {dn} a 550 nm e {t} °C|Δn = {dn} at 550 nm and {t} °C
+Esiste già un materiale con questo nome|A material with this name already exists
+Manca il nome|Enter a name
+n_o e n_e devono essere tra 1 e 3|n_o and n_e must be between 1 and 3
+La lunghezza d'onda di riferimento deve essere tra 300 e 2000 nm|The reference wavelength must be between 300 and 2000 nm
+Temperatura sotto lo zero assoluto|Temperature below absolute zero
+La temperatura di riferimento deve essere sotto T_NI|The reference temperature must be below T_NI
+L'esponente β deve essere tra 0,05 e 1|The exponent β must be between 0.05 and 1
+I coefficienti di Cauchy devono essere tra -0,05 e 0,1 µm²|Cauchy coefficients must be between -0.05 and 0.1 µm²
+Eliminare «{n}»?|Delete “{n}”?
+Importati {n} materiali.|Imported {n} materials.
+Voci non valide ignorate: {n}.|Invalid entries skipped: {n}.
+Esportati {n} materiali in {p}|Exported {n} materials to {p}
+Non ci sono materiali personalizzati da esportare.|There are no custom materials to export.
+File non valido: {e}|Invalid file: {e}
 """
 
 _D = {}

@@ -1,16 +1,17 @@
 """LC Optics Studio: desktop app to explore liquid-crystal cells and droplets under polarized light."""
 import sys
 import traceback
+from dataclasses import replace
 
 import numpy as np
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from PySide6.QtCore import QObject, QRunnable, QSettings, Qt, QThreadPool, QTimer, Signal
 from PySide6.QtGui import QIcon, QImage, QPixmap, QTextCursor
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog,
-                               QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-                               QMainWindow, QPushButton, QSizePolicy, QSlider, QTabWidget, QTextBrowser,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
+                               QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+                               QMainWindow, QMenu, QMessageBox, QPushButton, QSizePolicy, QSlider, QTabWidget,
+                               QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
 from lcoptics import ANNO, APP_NAME, RISORSE, SVILUPPATORE, __version__
 from lcoptics import cell as C
@@ -18,6 +19,7 @@ from lcoptics import droplet as D
 from lcoptics import lingua, manuale
 from lcoptics.color import spectrum_to_rgb
 from lcoptics.lingua import T, num
+from lcoptics import materials as M
 from lcoptics.materials import PRESETS
 
 CUSTOM = "custom"
@@ -87,22 +89,135 @@ def save_image(parent, image, default_name):
             T("Salvato: {p}").format(p=path) if ok else T("Impossibile salvare: {e}").format(e=path), 6000)
 
 
+def num_g(x):
+    """Number without useless zeros, with the decimal comma in Italian."""
+    t = f"{x:g}"
+    return t if lingua.attuale() == "en" else t.replace(".", ",")
+
+
+def carica_materiali_utente():
+    try:
+        return M.loads(impostazioni().value("materiali_utente") or "[]")[0]
+    except (ValueError, TypeError):
+        return []
+
+
+def salva_materiali_utente(lista):
+    impostazioni().setValue("materiali_utente", M.dumps(lista))
+
+
+class MaterialDialog(QDialog):
+    """Create or edit a material. The fields start from `base`; names in `taken` are not allowed."""
+
+    def __init__(self, parent, base, title, name, taken):
+        super().__init__(parent, windowTitle=title)
+        self.taken = {n.lower() for n in taken}
+        self.result_material = None
+        f = QFormLayout(self)
+        self.name = QLineEdit(name, placeholderText=T("es. Miscela del laboratorio"))
+        self.n_o = spin("", 1.0, 3.0, base.n_o, 0.001, 4)
+        self.n_e = spin("", 1.0, 3.0, base.n_e, 0.001, 4)
+        self.lam = spin("", 300, 2000, base.lam_ref_um * 1000, 1, 1, " nm")
+        self.t_ref = spin("", -100, 300, base.t_ref_c, 0.5, 1, " °C")
+        self.t_ni = spin("", -100, 400, base.t_ni_c, 0.5, 1, " °C")
+        self.b_o = spin("", -0.05, 0.1, base.b_o, 0.0005, 4, " µm²")
+        self.b_e = spin("", -0.05, 0.1, base.b_e, 0.0005, 4, " µm²")
+        self.beta = spin("", 0.05, 1.0, base.beta, 0.01, 3)
+        f.addRow(T("Nome"), self.name)
+        f.addRow(T("n_o (indice ordinario)"), self.n_o)
+        f.addRow(T("n_e (indice straordinario)"), self.n_e)
+        f.addRow(T("Lunghezza d'onda a cui valgono n_o e n_e"), self.lam)
+        f.addRow(T("Temperatura a cui valgono n_o e n_e"), self.t_ref)
+        f.addRow(T("Temperatura di transizione T_NI"), self.t_ni)
+        adv = QLabel(T("Avanzate: se non le conosci, lascia questi valori"))
+        adv.setStyleSheet("font-weight:600; padding-top:8px;")
+        f.addRow(adv)
+        f.addRow(T("Dispersione di Cauchy B_o"), self.b_o)
+        f.addRow(T("Dispersione di Cauchy B_e"), self.b_e)
+        f.addRow(T("Esponente di Haller β"), self.beta)
+        self.esito = QLabel(wordWrap=True)
+        f.addRow(self.esito)
+        bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        bb.button(QDialogButtonBox.Save).setText(T("Salva"))
+        bb.button(QDialogButtonBox.Cancel).setText(T("Annulla"))
+        bb.accepted.connect(self._ok)
+        bb.rejected.connect(self.reject)
+        f.addRow(bb)
+        for w in (self.n_o, self.n_e, self.lam, self.t_ref, self.t_ni, self.b_o, self.b_e, self.beta):
+            w.setKeyboardTracking(True)
+            w.valueChanged.connect(self._preview)
+        self.name.textChanged.connect(self._preview)
+        self.setMinimumWidth(460)
+        self._preview()
+
+    def material(self):
+        return M.Material(self.name.text().strip(), self.n_o.value(), self.n_e.value(), self.t_ni.value(),
+                          b_o=self.b_o.value(), b_e=self.b_e.value(), lam_ref_um=self.lam.value() / 1000,
+                          t_ref_c=self.t_ref.value(), beta=self.beta.value())
+
+    def _show_error(self, key):
+        self.esito.setText(T(key))
+        self.esito.setStyleSheet("color:#ffb74d;")
+
+    def _preview(self):
+        m = self.material()
+        err = replace(m, name=m.name or "?").problem()
+        if err:
+            self._show_error(err)
+            return
+        self.esito.setText(T("Δn = {dn} a 550 nm e {t} °C").format(
+            dn=num(float(m.birefringence(0.55, m.t_ref_c)), 4), t=num_g(m.t_ref_c)))
+        self.esito.setStyleSheet("color:#8a8a8a;")
+
+    def _ok(self):
+        m = self.material()
+        err = m.problem()
+        if not err and m.name.lower() in self.taken:
+            err = "Esiste già un materiale con questo nome"
+        if err:
+            self._show_error(err)
+            return
+        self.result_material = m
+        self.accept()
+
+
 class MaterialPanel(QGroupBox):
     changed = Signal()
 
     def __init__(self):
         super().__init__(T("Cristallo liquido"))
-        f = QFormLayout(self)
-        self.preset = combo("materiale", [(n, n) for n in PRESETS] + [(T("Personalizzato"), CUSTOM)])
-        self.n_o = spin("n_o", 1.3, 2.0, 1.5, 0.001, 3)
-        self.n_e = spin("n_e", 1.3, 2.2, 1.7, 0.001, 3)
-        self.t_ni = spin("t_ni", -20, 200, 35.0, 0.5, 1, " °C")
-        self.temp = spin("temperatura", -20, 200, 25.0, 0.5, 1, " °C")
+        self.user = carica_materiali_utente()
+        self._base = PRESETS["5CB"]          # material whose reference data the fields refer to
+        f = self.form = QFormLayout(self)
+        self.preset = QComboBox(objectName="materiale")
+        self._fill(None)
+
+        buttons = QHBoxLayout()
+        buttons.setSpacing(4)
+        self.b_new = QPushButton(T("Nuovo…"), toolTip=T("Crea un materiale con i valori attuali"))
+        self.b_edit = QPushButton(T("Modifica…"), toolTip=T("Modifica il materiale scelto"))
+        self.b_del = QPushButton(T("Elimina"), toolTip=T("Elimina il materiale scelto"))
+        more = QToolButton(text="⋯", toolTip=T("Altre azioni"), popupMode=QToolButton.InstantPopup)
+        menu = QMenu(more)
+        menu.addAction(T("Importa materiali…"), self.import_materials)
+        menu.addAction(T("Esporta materiali…"), self.export_materials)
+        more.setMenu(menu)
+        self.b_new.clicked.connect(self.new_material)
+        self.b_edit.clicked.connect(self.edit_material)
+        self.b_del.clicked.connect(self.delete_material)
+        for b in (self.b_new, self.b_edit, self.b_del, more):
+            buttons.addWidget(b)
+
+        self.n_o = spin("n_o", 1.0, 3.0, 1.5, 0.001, 3)
+        self.n_e = spin("n_e", 1.0, 3.0, 1.7, 0.001, 3)
+        self.t_ni = spin("t_ni", -50, 300, 35.0, 0.5, 1, " °C")
+        self.temp = spin("temperatura", -50, 250, 25.0, 0.5, 1, " °C")
         self.info = QLabel(wordWrap=True)
         self.info.setStyleSheet("color:#8a8a8a;")
         f.addRow(T("Materiale"), self.preset)
-        f.addRow("n_o (589 nm, 25 °C)", self.n_o)
-        f.addRow("n_e (589 nm, 25 °C)", self.n_e)
+        f.addRow(buttons)
+        f.addRow("n_o", self.n_o)
+        f.addRow("n_e", self.n_e)
         f.addRow(T("Temperatura di transizione T_NI"), self.t_ni)
         f.addRow(T("Temperatura"), self.temp)
         f.addRow(self.info)
@@ -113,32 +228,148 @@ class MaterialPanel(QGroupBox):
         self._loading = False
         self._load()
 
+    # --- list of materials ---------------------------------------------------------------
+    def _fill(self, select):
+        self.preset.blockSignals(True)
+        self.preset.clear()
+        for n in PRESETS:
+            self.preset.addItem(n, n)
+        for m in self.user:
+            self.preset.addItem(m.name, "u:" + m.name)
+        self.preset.addItem(T("Personalizzato"), CUSTOM)
+        i = self.preset.findData(select) if select else -1
+        self.preset.setCurrentIndex(max(i, 0))
+        self.preset.blockSignals(False)
+
+    def _lookup(self, data):
+        if isinstance(data, str) and data.startswith("u:"):
+            return next((m for m in self.user if m.name == data[2:]), None)
+        return PRESETS.get(data)
+
+    def _status(self, text):
+        self.window().statusBar().showMessage(text, 8000)
+
+    def _taken(self, exclude=None):
+        return list(PRESETS) + [m.name for m in self.user if m is not exclude]
+
+    def _labels(self):
+        ref = f"({num_g(round(self._base.lam_ref_um * 1000, 1))} nm, {num_g(self._base.t_ref_c)} °C)"
+        self.form.labelForField(self.n_o).setText("n_o " + ref)
+        self.form.labelForField(self.n_e).setText("n_e " + ref)
+
     def _load(self):
-        m = PRESETS.get(self.preset.currentData())
+        data = self.preset.currentData()
+        mine = isinstance(data, str) and data.startswith("u:")
+        self.b_edit.setEnabled(mine)
+        self.b_del.setEnabled(mine)
+        m = self._lookup(data)
         if m is None:
+            self._labels()
             self._emit()
             return
+        self._base = m
         self._loading = True
         self.n_o.setValue(m.n_o)
         self.n_e.setValue(m.n_e)
         self.t_ni.setValue(m.t_ni_c)
         self._loading = False
+        self._labels()
         self._emit()
 
     def _edited(self):
         if self._loading:
             return
-        m = PRESETS.get(self.preset.currentData())
+        m = self._lookup(self.preset.currentData())
         if m and (round(m.n_o, 3), round(m.n_e, 3), m.t_ni_c) != \
                 (round(self.n_o.value(), 3), round(self.n_e.value(), 3), self.t_ni.value()):
             self.preset.blockSignals(True)
             self.preset.setCurrentIndex(self.preset.findData(CUSTOM))
             self.preset.blockSignals(False)
+            self.b_edit.setEnabled(False)
+            self.b_del.setEnabled(False)
         self._emit()
 
+    def _save_and_select(self, name):
+        salva_materiali_utente(self.user)
+        self._fill("u:" + name if name else None)
+        self._load()
+
+    # --- actions -------------------------------------------------------------------------
+    def new_material(self):
+        d = MaterialDialog(self, self.material(), T("Nuovo materiale"), "", self._taken())
+        if d.exec() and d.result_material:
+            self.user.append(d.result_material)
+            self._save_and_select(d.result_material.name)
+        d.deleteLater()
+
+    def edit_material(self):
+        m = self._lookup(self.preset.currentData())
+        if m is None or m not in self.user:
+            return
+        d = MaterialDialog(self, m, T("Modifica materiale"), m.name, self._taken(exclude=m))
+        if d.exec() and d.result_material:
+            self.user[self.user.index(m)] = d.result_material
+            self._save_and_select(d.result_material.name)
+        d.deleteLater()
+
+    def delete_material(self):
+        m = self._lookup(self.preset.currentData())
+        if m is None or m not in self.user:
+            return
+        box = QMessageBox(QMessageBox.Question, T("Elimina"), T("Eliminare «{n}»?").format(n=m.name),
+                          QMessageBox.Yes | QMessageBox.No, self)
+        box.button(QMessageBox.Yes).setText(T("Elimina"))
+        box.button(QMessageBox.No).setText(T("Annulla"))
+        if box.exec() == QMessageBox.Yes:
+            self.user.remove(m)
+            self._save_and_select(None)
+
+    def import_materials(self):
+        path, _ = QFileDialog.getOpenFileName(self, T("Importa materiali"), "", "JSON (*.json);;* (*)")
+        if not path:
+            return
+        try:
+            with open(path, encoding="utf-8") as fh:
+                new, bad = M.loads(fh.read())
+        except (OSError, ValueError, UnicodeDecodeError) as e:
+            self._status(T("File non valido: {e}").format(e=e))
+            return
+        self.merge(new)
+        text = T("Importati {n} materiali.").format(n=len(new))
+        if bad:
+            text += " " + T("Voci non valide ignorate: {n}.").format(n=bad)
+        self._status(text)
+
+    def merge(self, new):
+        """Adds imported materials: same name as one of yours replaces it, same name as a preset gets a *."""
+        last = None
+        for m in new:
+            old = next((x for x in self.user if x.name.lower() == m.name.lower()), None)
+            if old is not None:
+                self.user[self.user.index(old)] = m
+            else:
+                while m.name.lower() in {n.lower() for n in self._taken()}:
+                    m = replace(m, name=m.name + " *")
+                self.user.append(m)
+            last = m.name
+        self._save_and_select(last)
+
+    def export_materials(self):
+        if not self.user:
+            self._status(T("Non ci sono materiali personalizzati da esportare."))
+            return
+        path, _ = QFileDialog.getSaveFileName(self, T("Esporta materiali"), "lcoptics_materials.json", "JSON (*.json)")
+        if not path:
+            return
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(M.dumps(self.user))
+            self._status(T("Esportati {n} materiali in {p}").format(n=len(self.user), p=path))
+        except OSError as e:
+            self._status(T("Impossibile salvare: {e}").format(e=e))
+
     def material(self):
-        base = PRESETS.get(self.preset.currentData(), PRESETS["5CB"])
-        return base.with_indices(self.n_o.value(), self.n_e.value(), self.t_ni.value())
+        return self._base.with_indices(self.n_o.value(), self.n_e.value(), self.t_ni.value())
 
     def name(self):
         return self.preset.currentText()
@@ -468,7 +699,7 @@ class MainWindow(QMainWindow):
 
     # --- state kept when the language changes ---------------------------------------------
     def get_state(self):
-        st = {}
+        st = {"_base": self.materials._base}
         for w in self.findChildren(QDoubleSpinBox):
             if w.objectName():
                 st[w.objectName()] = w.value()
@@ -483,6 +714,9 @@ class MainWindow(QMainWindow):
     def set_state(self, st):
         if "materiale" in st:
             self.materials.preset.setCurrentIndex(st["materiale"])
+        if "_base" in st:
+            self.materials._base = st["_base"]
+            self.materials._labels()
         for w in self.findChildren(QDoubleSpinBox):
             if w.objectName() in st:
                 w.setValue(st[w.objectName()])

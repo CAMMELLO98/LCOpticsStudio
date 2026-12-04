@@ -27,14 +27,15 @@ I work with liquid-crystal droplets and cells in the lab, and I wanted a tool to
 - Windows installer: no Python needed (see *Packaging*)
 
 **Materials**
-- Presets for 5CB, E7, MBBA, ZLI-1132 and a low-birefringence mixture, or custom values
+- Presets for 5CB, E7, MBBA, ZLI-1132 and a low-birefringence mixture
+- **Your own materials**: name, n_o and n_e at the wavelength and temperature where they were measured, clearing point, and optionally the Cauchy coefficients and the Haller exponent. They are saved, and can be exported and imported as JSON (same format as the Android app [LC Optics Pocket](https://github.com/CAMMELLO98/LCOpticsPocket))
 - Dispersion with a Cauchy model and temperature dependence with the Haller law: Δn drops as the clearing point approaches and vanishes in the isotropic phase
 
 ![Droplet tab](docs/droplet_tab.png)
 
 ## How it works
 
-1. **Material.** n_o and n_e at 589 nm and 25 °C are extended to any wavelength (Cauchy: n(λ) = n₀ + B(1/λ² − 1/λ₀²)) and to any temperature. The birefringence follows the order parameter, Δn(T) = Δn₀(1 − T/T_NI)^β with β ≈ 0.2, while the mean index stays constant.
+1. **Material.** n_o and n_e at a reference wavelength and temperature (589 nm and 25 °C for the presets) are extended to any wavelength (Cauchy: n(λ) = n₀ + B(1/λ² − 1/λ₀²)) and to any temperature. The birefringence follows the order parameter, Δn(T) = Δn₀(1 − T/T_NI)^β with β ≈ 0.2 (adjustable per material), while the mean index stays constant.
 2. **Director field.** The sample is cut into thin layers along the light path. In each layer the director is known: from the cell geometry (rubbing, twist, tilt profile) or from the droplet configuration. For example, the bipolar field is n ∝ (1 − x² + ρ²)·a − 2x·ρ, which is tangent to the droplet surface.
 3. **Jones calculus.** Each layer acts as a uniaxial wave plate with effective index n_eff(θ) = n_o n_e / √(n_e² cos²θ + n_o² sin²θ). The polarization is propagated layer by layer for every pixel and wavelength at once (vectorized NumPy), and the analyzer gives the transmitted intensity.
 4. **Colour.** The transmitted spectrum (400–700 nm) is converted to what the eye sees using the CIE 1931 colour-matching functions and the sRGB colour space.
@@ -86,6 +87,6 @@ Python 3.10+, NumPy, SciPy, Matplotlib, PySide6.
 
 ## Notes
 
-The material presets are indicative literature-style values and can be edited in the app. The temperature model is simple: it is meant for trends, not for precise values near the transition.
+The material presets are indicative literature-style values; for precise work add your own material with measured or supplier data. The temperature model is simple: it is meant for trends, not for precise values near the transition.
 
 © 2026 Lorenzo Fiorentini
